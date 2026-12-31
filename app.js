@@ -186,7 +186,7 @@ function s3(l,id){const g=l.g;return band("paper",`${head("Seven words","Listen,
 function s4(l,id){return band("red",`<h2 class="mb">Practice Court</h2>`+runBox(id,"4r","No text and no notes. Pull the ideas from your memory: matching, true or false, order, missing words, two expressions from the pages, and one question between the lines."))}
 let shad=null;
 function s5(l,id){const nv=!hasVoice()&&!ttsWait;return band("red",`<h2 class="mb">Listen first</h2>${nv?"<p>No English voice is available in this browser, so listening cannot be tested here. Open the page in Chrome, Edge or Safari. You can still move on, and nothing will be scored.</p>":"<p>The voice is computer speech. It reads a text written for this lesson.</p>"}`+runBox(id,"5r","Two questions about a short talk, then write two sentences as you hear them."))+
- (getp(id,"5r").p?band("paper",`<div id="part-5s">${head("Shadowing","Listen to the line. Press Record and say it. Fix the red words.")}<div id="sh">${shBox(l,id)}</div></div>`):"")}
+ (getp(id,"5r").p?band("paper",`<div id="part-5s">${head("Shadowing","Listen to the line. Record yourself. Press Correct and fix the red words.")}<div id="sh">${shBox(l,id)}</div></div>`):"")}
 let shBox;
 const drawSh=()=>{const e=$("#sh");if(e&&shad)e.innerHTML=shBox(LS[shad.id],shad.id)};
 act.shSelf=v=>{shad.o[+v]=shad.o[+v]?0:1;drawSh()};
@@ -307,4 +307,4 @@ function boot(data){const l=mem.get("atp-state"),w=mem.get("atp-work");if(l?.v==
   ref.onSnapshot?.(z=>{if(!z.exists||z.metadata?.fromCache)return;const r=z.data();if((r.t||0)<=S.t)return;S=merge(S,plain(r));mem.set("atp-state",S);if(["locker","scoreboard","report"].includes(route))render()})}).catch(()=>{clearTimeout(giveUp);ready("local")});
  const fresh=()=>{if(booted&&!$("#run .drill .fb")&&!document.activeElement?.matches?.("input,textarea")&&!cur.tries&&!cur.end&&!ps&&!rd)render()};
  use("tts").then(x=>{tts=x;ttsWait=false;if(/^l-\w+-5/.test(route))fresh()});loadBook().then(()=>{if(BOOK&&/^(book|l-|film-)/.test(route))fresh()});let vs=synth().length;try{speechSynthesis.onvoiceschanged=()=>{const n=synth().length;if(!vs&&n){vs=n;if(/^l-\w+-[15]/.test(route)||route==="report")fresh()}}}catch{}try{navigator.storage?.persist?.()}catch{}
- if(!window.claude&&location.protocol==="https:"&&"serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}
+ if(!window.claude&&location.protocol==="https:"&&"serviceWorker"in navigator){const sw=navigator.serviceWorker,had=!!sw.controller;sw.register("sw.js",{updateViaCache:"none"}).catch(()=>{});let once=0;sw.addEventListener("controllerchange",()=>{if(!had||once++)return;if(!ear&&!ps&&!cur.it&&!document.activeElement?.matches?.("input,textarea"))location.reload();else note("A new version is ready. Reload the page when you finish this step.")})}}
