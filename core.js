@@ -7,7 +7,7 @@ const STATIONS=[
 const SKILLS={read:"Reading",vocab:"Vocabulary",gram:"Grammar",listen:"Listening",know:"Book knowledge",speak:"Speaking",write:"Writing",pron:"Shadowing"};
 const WEIGHT={read:20,vocab:15,gram:15,listen:15,know:15,speak:10,write:10};
 const QT={d:"finding details",r:"cause and relationship",i:"reading between the lines",m:"main idea"};
-const KS={q:"read",d:"read",b:"read",c:"know",n:"know",t:"know",o:"know",f:"know",l:"listen",y:"listen",v:"vocab",m:"vocab",z:"vocab",g:"gram",w:"gram"};
+const KS={q:"read",d:"read",b:"read",c:"know",n:"know",t:"know",o:"know",f:"know",l:"listen",y:"listen",a:"listen",e:"vocab",j:"vocab",v:"vocab",m:"vocab",z:"vocab",g:"gram",w:"gram"};
 const DAY=864e5,GAP=[0,1,2,4,8,16,32];
 const pad=n=>String(n).padStart(2,"0"),ds=(d=new Date())=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const pd=s=>{const[a,b,c]=s.split("-");return new Date(+a,b-1,+c)},add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
@@ -22,13 +22,14 @@ function diffWords(ref,att){const A=norm(ref).split(" ").filter(Boolean),B=norm(
  return{w:A.map((w,k)=>[w,ra[k]]),pct:n?Math.round(L[0][0]/Math.max(n,m*.8)*100):0}}
 
 /* ---- questions: a key rebuilds the same question any time ---- */
-const base=k=>{const p=k.split(":");return p[0]==="v"||p[0]==="z"?"v:"+p[1]+":"+p[2]:k};
+const base=k=>{const p=k.split(":");return p[0]==="j"?"e:"+p[1]+":"+p[2]:p[0]==="v"||p[0]==="z"?"v:"+p[1]+":"+p[2]:k};
 const mark=v=>(v[4].match(/\*(.+?)\*/)||[,v[0]])[1];
 function clozeSentence(l,i){const w=l.v[i][0];if(/\W/.test(w.replace(/-/g,"")))return null;const re=new RegExp("\\b"+w+"\\b","i");for(const[t,p]of l.text)for(const s of t.split(/(?<=[.!?”])\s+/))if(re.test(s)&&words(s)>5&&words(s)<30)return[s.replace(re,"_____"),p];return null}
 function others(l,i,f){const pos=l.v[i][1];const o=l.v.filter((_,j)=>j!==i);return[...o.filter(v=>v[1]===pos),...o.filter(v=>v[1]!==pos)].map(f)}
 function item(key,seed=""){const[k,id,a,mode]=key.split(":"),i=+a,sd=key+seed;
  const mc=(q,o,hint,why,pg,x={})=>({key,k,lid:id,type:"mc",q,opts:shuf(o,sd),ans:o[0],hint,why,pg,skill:KS[k],...x});
  if(k==="w"){const f=S.fix[id];return f?{key,k,type:"type",q:"Fix your own sentence: “"+f.w+"”",ans:[f.r],hint:f.y,why:"One correct version: “"+f.r+"”. "+f.y,skill:"gram",tag:f.g,long:1}:null}
+ if(k==="e"||k==="j"||k==="a")return pageItem(k,+id,i,sd,key);
  const l=LS[id];if(!l)return null;
  if(k==="c")return mc(l.chk[0],l.chk[1],l.chk[2],l.chk[3],l.pp[0]+"–"+l.pp[1]);
  if(k==="q"||k==="n"||k==="f"){const x=(k==="q"?l.q:k==="n"?l.inf:l.fin)[i];return x&&mc(x[1],x[2],x[3]||"Go back to the briefing idea: "+l.brief.idea,x[4],x[5]||l.pp[0]+"–"+l.pp[1],{tag:QT[x[0]],qt:x[0]})}
@@ -49,7 +50,7 @@ function item(key,seed=""){const[k,id,a,mode]=key.split(":"),i=+a,sd=key+seed;
  return null}
 
 /* ---- state ---- */
-const blank=()=>({v:1,t:0,contract:null,les:{},days:{},srs:{},err:{},fix:{},runs:{},resume:null});
+const blank=()=>({v:1,t:0,contract:null,les:{},days:{},srs:{},err:{},fix:{},runs:{},pg:{},resume:null});
 let S=blank(),W={};
 const T0=()=>ds();
 function day(d=T0()){return S.days[d]=S.days[d]||{m:0,a:0,ok:0,sk:{},st:0}}
@@ -74,7 +75,7 @@ function learn(keys,wait){for(const k of keys)if(!S.srs[k])S.srs[k]={b:1,ok:0,no
 const due=()=>Object.keys(S.srs).filter(k=>S.srs[k].due<=T0()&&exists(k)).sort((a,b)=>(S.srs[b].l||0)-(S.srs[a].l||0)||(S.srs[a].due<S.srs[b].due?-1:1));
 const exists=k=>k[0]==="w"?!!S.fix[k.slice(2)]:!!item(k);
 const mistakes=()=>Object.keys(S.srs).filter(k=>S.srs[k].l&&exists(k));
-const asKey=(k,i=0)=>{if(k[0]!=="v")return k;const b=S.srs[k]?.b||0;return k+":"+(b>=3?"s":["d","x","a"][(b+i)%3])};
+const asKey=(k,i=0)=>{if(k[0]==="e")return((S.srs[k]?.b||0)+i)%2?"j"+k.slice(1):k;if(k[0]!=="v")return k;const b=S.srs[k]?.b||0;return k+":"+(b>=3?"s":["d","x","a"][(b+i)%3])};
 const needLeft=p=>(p.need||[]).filter(k=>exists(k)&&!((S.srs[base(k)]?.lr||0)>p.fa));
 
 /* ---- schedule and attendance ---- */
@@ -102,7 +103,7 @@ function mergeMax(a={},b={},f){const o={...a};for(const k in b)o[k]=k in a?f(a[k
 function merge(a,b){const nw=(b.t||0)>(a.t||0)?b:a,ol=nw===a?b:a;const newer=(x,y)=>((y.u||0)>(x.u||0)?y:x);
  return{v:1,t:Math.max(a.t||0,b.t||0),contract:!a.contract?b.contract:!b.contract?a.contract:(b.contract.u||0)>(a.contract.u||0)?b.contract:a.contract,
  les:mergeMax(a.les,b.les,(x,y)=>({pt:mergeMax(x.pt,y.pt,(p,q)=>{const n=(q.at||0)>(p.at||0)?q:p;return{...n,p:p.p||q.p?1:0,b:Math.max(p.b??-1,q.b??-1)}})})),
- days:mergeMax(a.days,b.days,(x,y)=>(y.a>x.a||y.a===x.a&&y.m>x.m)?y:x),srs:mergeMax(a.srs,b.srs,newer),fix:mergeMax(a.fix,b.fix,newer),err:mergeMax(a.err,b.err,(x,y)=>y.n>x.n?y:x),runs:nw.runs||{},resume:nw.resume||ol.resume||null,bk:nw.bk||ol.bk||0}}
+ days:mergeMax(a.days,b.days,(x,y)=>(y.a>x.a||y.a===x.a&&y.m>x.m)?y:x),srs:mergeMax(a.srs,b.srs,newer),pg:mergeMax(a.pg,b.pg,(x,y)=>{const n=newer(x,y),o={...n,h:mergeMax(x.h,y.h,Math.max)};for(const k of["d","n","t"]){const v=Math.max(x[k]??-1,y[k]??-1);if(v>=0||x[k]===-1||y[k]===-1)o[k]=v}return o}),fix:mergeMax(a.fix,b.fix,newer),err:mergeMax(a.err,b.err,(x,y)=>y.n>x.n?y:x),runs:nw.runs||{},resume:nw.resume||ol.resume||null,bk:nw.bk||ol.bk||0}}
 const plain=o=>JSON.parse(JSON.stringify(o));
 function save(){S.t=Date.now();mem.set("atp-state",S);dirty=true;clearTimeout(timer);timer=setTimeout(flush,1500)}
 function saveWork(id){W[id].u=Date.now();mem.set("atp-work",W);dirtyW.add(id);save()}
