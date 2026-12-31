@@ -53,9 +53,14 @@ const pageWords=(p,s)=>{const t=flat(s);return(STUDY[p]?.w||[]).filter(w=>t.incl
 const addBook=()=>`<div class="fb addb"><h3>Put Ken Carter’s own page here</h3><p class="mt">You are reading our study note of this page. Add your PDF of <i>Yes Ma’am, No Sir</i> once, and the complete original page appears here, in every lesson. The file is read on this device and is never uploaded.</p><label for="bf">Your PDF file</label><input id="bf" type="file" accept="application/pdf,.pdf" ${bookBusy?"disabled":""}><p id="bb" class="mt" role="status">${h(bookBusy)}</p></div>`;
 const pgDone=p=>pgOf(p).d>=70;
 const tabs=(l,p)=>pageList(l).map(x=>{const s=shStat(x),ok=pgDone(x);return`<a href="#l-${l.id}-1-${x}" class="${ok?"ok":""}" ${x===p?'aria-current="page"':""}><b>Page ${x}</b><small>${ok?"Studied":"To study"}${s.d?`, ${Math.round(s.d/s.n*100)}% shadowed`:""}</small></a>`}).join("");
+/* a simple explanation under every part of the page; if her file is cut in another way, all parts stand together at the end */
+const partHtml=t=>`<div class="exp"><div><b>In simple words</b><p>${h(t)}</p></div>${btn("say",t,"Listen","sm")}</div>`;
+const partFits=(p,last)=>{const X=EXPLAIN[p]||[];return X.length&&X[X.length-1][1]===last};
+function partBox(p,i,last){if(!partFits(p,last))return i===last?partList(p):"";const x=EXPLAIN[p].find(x=>x[1]===i);return x?partHtml(x[2]):""}
+const partList=p=>EXPLAIN[p]?`<h3 class="mt">The page explained, part by part</h3>${EXPLAIN[p].map(x=>partHtml(x[2])).join("")}`:"";
 function pageStudy(p,l){const T=pageText(p),c=STUDY[p],f=(NOTES[p]||"").split("[Fact check]")[1],g=pgOf(p),last=T.P.length-1,re=pageRe(p),own=T.src==="b";
  const text=`<div class="g2" style="grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)" id="fg"><div class="read" id="pagetext" data-p="${p}"><div class="row mb pbar">${btn("readPg",`${p}|0|${last}|1`,"Listen to the page","go")}${btn("readPg",`${p}|0|${last}|0.75`,"Slowly")}${btn("shPg",p+"|-1","Shadow this page")}</div>${own?"":addBook()}
- ${T.P.map((t,i)=>`<div class="para" data-pi="${i}"><p>${sentSpans(t,re)}</p><div class="pbtn">${words(t)<4&&!/[.!?]/.test(t)?"":btn("readPg",`${p}|${i}|${i}|1`,"Listen","sm")+btn("shPg",p+"|"+i,"Shadow","sm")}</div></div><div class="shp" data-sp="${i}" hidden></div>`).join("")}</div><aside class="side" id="side" aria-live="polite">${sideBox(l)}</aside></div>`;
+ ${T.P.map((t,i)=>`<div class="para" data-pi="${i}"><p>${sentSpans(t,re)}</p><div class="pbtn">${words(t)<4&&!/[.!?]/.test(t)?"":btn("readPg",`${p}|${i}|${i}|1`,"Listen","sm")+btn("shPg",p+"|"+i,"Shadow","sm")}</div></div><div class="shp" data-sp="${i}" hidden></div>${own?partBox(p,i,last):""}`).join("")}${own?"":partList(p)}</div><aside class="side" id="side" aria-live="polite">${sideBox(l)}</aside></div>`;
  if(!c)return band("paper",text);
  const dl=drillKeys(p),run=S.runs["pg|"+p+"|x"],e=cur.end&&cur.end.ctx==="pg|"+p+"|x"?cur.end:null;let box;
  if(run){openRun("pg|"+p+"|x",[]);box=`<div id="run"></div>`}else if(e)box=endBox({...e,lim:70},`${btn("pgRun",p,"Train this page again",e.pass?"":"go")}${pageNext(l,p)}`);
