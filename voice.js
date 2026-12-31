@@ -36,12 +36,12 @@ async function micStart(o){if(ear)micStop();stopVoice();const me=ear={o,L:[],don
   const st=me.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
   if(me.done){st.getTracks().forEach(t=>t.stop());C.close?.();return}
   if(C.state!=="running")await Promise.race([C.resume(),new Promise(k=>setTimeout(k,1500))]);
-  const src=C.createMediaStreamSource(st),nd=C.createScriptProcessor(4096,1,1),mute=C.createGain();mute.gain.value=0;const step=C.sampleRate/16000;let pos=0,acc=0,cnt=0,floor=.004,quiet=0,time=0,buf=[];
+  const src=C.createMediaStreamSource(st),nd=C.createScriptProcessor(4096,1,1),mute=C.createGain();mute.gain.value=0;const step=C.sampleRate/16000;let pos=0,acc=0,cnt=0,quiet=0,LV=[],time=0,buf=[];
   nd.onaudioprocess=e=>{if(me.done)return;const x=e.inputBuffer.getChannelData(0);let s=0;for(let i=0;i<x.length;i++){s+=x[i]*x[i];acc+=x[i];cnt++;if(++pos>=step){buf.push(acc/cnt);acc=cnt=0;pos-=step}}
    const y=Float32Array.from(buf);buf=[];me.L.push(y);o.onChunk?.(y);const lv=Math.sqrt(s/x.length),dt=x.length/C.sampleRate;time+=dt;me.peak=Math.max(me.peak,lv);lastInput=Date.now();
-   const loud=lv>Math.max(.01,floor*3);if(loud){me.spoke+=dt;quiet=0}else{quiet+=dt;floor=floor*.9+lv*.1}o.onLevel?.(lv,me.spoke>.25);
+   LV.push(lv);if(LV.length>40)LV.shift();const base=[...LV].sort((a,b)=>a-b)[LV.length>>3],loud=lv>Math.max(.008,Math.min(base*2.5,.08),me.peak*.12);if(loud){me.spoke+=dt;quiet=0}else quiet+=dt;o.onLevel?.(lv,me.spoke>.25);
    if(time>=o.max||o.auto&&(me.spoke>.25?quiet>2:time>9))micStop()};
-  src.connect(nd);nd.connect(mute);mute.connect(C.destination);me.nd=nd;o.onOpen?.()
+  src.connect(nd);nd.connect(mute);mute.connect(C.destination);me.nd=nd;setTimeout(()=>{if(ear===me)micStop()},(o.max+3)*1000);o.onOpen?.()
  }catch(e){if(me.done)return;me.done=1;if(ear===me)ear=null;me.st?.getTracks().forEach(t=>t.stop());try{C?.close()}catch{}o.onEnd({err:micWhy(e)})}}
 function micStop(drop){const me=ear;if(!me)return;ear=null;me.done=1;try{me.nd?.disconnect()}catch{}me.st?.getTracks().forEach(t=>t.stop());try{me.C?.close()}catch{}if(!me.nd)return me.o.onEnd({err:drop?" ":"The microphone was not ready yet. Press Record to try again."});me.o.onEnd({pcm:me.L,url:URL.createObjectURL(wav(me.L,16000)),spoke:me.spoke>.25||me.peak>.02,silent:me.peak<.0005,drop})}
 
@@ -72,3 +72,7 @@ shBox=function(l,id){if(!shad||shad.id!==id){shad={id,b:[-1,-1,-1],o:[0,0,0]};sh
 /* ---- speaking an answer: her words are written into the text box ---- */
 act.mic=k=>{if(mic===k&&ear)return micStop();if(ear)return;mic=k;const st=drafts[k]||"",p=k.split("|")[1],put=t=>{drafts[k]=(st+" "+t).trim();const a=$("#ot-"+p);if(a){a.value=drafts[k];count(a)}},end=m=>{mic=null;micWait=0;if(m)note(m);mem.set("atp-drafts",drafts);redrawTask()};const s=vkStream(null,put);
  micStart({max:240,onOpen:()=>redrawTask(),onChunk:x=>s.push(x),onEnd:async r=>{if(r.err||!r.spoke){s.drop();return end((r.err||"").trim()||(r.drop?"":"Nothing was heard. Speak a little louder and closer."))}micWait=1;note(VK.st==="ready"?"Writing your words…":"Getting the speech checker ready. It is about 40 MB, one time only.");redrawTask();try{const t=await s.end();if(t)put(t);end(t?"":"No English words were understood. Try again, or type.")}catch{end("The speech checker did not start on this device. Type what you said.")}}});redrawTask()};
+/* writing means that the recording is over: the microphone never stays on in the background */
+document.addEventListener("focusin",e=>{if(ear&&!mic&&e.target.matches?.("textarea,input"))micStop(1)});
+/* once online, keep the grammar tool on this device, so that a check without internet is still complete */
+addEventListener("load",()=>setTimeout(()=>{if(S.contract&&navigator.onLine!==false&&!navigator.connection?.saveData)getLinter()},6000));
